@@ -1,0 +1,18 @@
+Traffic Demand Prediction - Approach & Methodology
+
+1. Data Preprocessing (01_data_preprocessing.py)
+- Imputation: Missing values in the 'Temperature' column were imputed using the median to mitigate the effect of outliers. Categorical missing values ('Weather' and 'RoadType') were imputed using the mode.
+- Encoding: Categorical variables (RoadType, LargeVehicles, Landmarks, Weather) were encoded using Label Encoding to convert them into a numerical format suitable for tree-based models.
+
+2. Feature Engineering (02_feature_engineering.py)
+- Temporal Features: Extracted 'hour' and 'minute' from the 'timestamp' column. We also derived a 'day_of_week' cyclic feature using modulo arithmetic and created a binary 'is_weekend' indicator to capture variations in traffic demand across different days.
+- Spatial Decoding: Utilized the 'pygeohash' library to mathematically decode the 'geohash' string into precise 'latitude' and 'longitude' coordinates, preserving spatial distance relationships.
+- Target Encoding: To provide strong historical priors to the model, we computed the historical average demand grouped by 'hour', as well as grouped by 'latitude' and 'longitude'.
+- Feature Interactions (Cross Products): Created interaction terms such as 'weekend_x_hour' and 'weather_x_hour' to explicitly model non-linear combinatorial effects (e.g., peak demand during rainy rush hours).
+
+3. Model Training & Prediction (03_model_training.py)
+- Algorithm: Trained an XGBoost Regressor on the fully engineered dataset.
+- Hyperparameters: Tuned to prevent overfitting while maintaining high accuracy (n_estimators=300, learning_rate=0.08, max_depth=7, subsample=0.9, random_state=42).
+- The model was trained on 100% of the training data to maximize generalization capability on the hidden test set.
+
+Tools Used: Python, Pandas, Scikit-Learn, pygeohash, XGBoost.

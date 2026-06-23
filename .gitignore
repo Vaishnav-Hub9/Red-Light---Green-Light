@@ -1,0 +1,44 @@
+# Datasets and large CSV files
+*.csv
+*.tsv
+*.dat
+
+# Compiled Python files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Mac OS
+.DS_Store
+
+# Environments
+.env
+.venv
+env/
+venv/
+ENV/
+env.bak/
+venv.bak/
+
+# Logs and databases
+*.log
+*.sqlite
+
+# Hackathon specific model backups & zips (except the required joblib files)
+*.zip
+catboost_info/
+archive/
+
+# Do NOT ignore the trained model files needed for the FastAPI server to run!
+!xgb_model.joblib
+!encoders.joblib
+
+# Frontend Node modules
+node_modules/
+dist/
+dist-ssr/
+*.local
+
+# IDEs
+.vscode/
+.idea/

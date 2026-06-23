@@ -1,0 +1,31 @@
+kind = "web"
+previewPath = "/"
+title = "AstramFlow"
+version = "1.0.0"
+id = "artifacts/astramflow"
+router = "path"
+
+[[integratedSkills]]
+name = "react-vite"
+version = "1.0.0"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 20150
+
+[services.development]
+run = "pnpm --filter @workspace/astramflow run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/astramflow", "run", "build" ]
+publicDir = "artifacts/astramflow/dist/public"
+serve = "static"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "20150"
+BASE_PATH = "/"
