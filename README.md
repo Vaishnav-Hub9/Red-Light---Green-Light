@@ -1,41 +1,82 @@
-# Traffic Demand Forecasting - Final Submission
+# 🚦 Red Light - Green Light: Predictive Event-Driven Congestion Mapping
 
-This repository contains the code and methodology used to achieve the final model performance.
+**Gridlock Hackathon 2.0 - Prototype Phase Submission**
+**Theme:** Theme 2 - Poor Visibility on Parking/Event-Induced Congestion
 
-## Approach Overview
+---
 
-This challenge involves spatio-temporal forecasting. Early attempts using target encoding across highly granular location-time splits (e.g., geohash x time-slots) resulted in extreme target leakage (R2 > 0.99 on train, poor test performance) because the training dataset spans only a very short time window (e.g., 1 day). 
+## 📖 Overview
 
-To build a robust, generalizable model that scores highly on the unseen test set, we pivoted to a mathematically pure, leakage-free feature engineering pipeline combined with a powerful 5-Fold Ensemble.
+Traffic enforcement today is fundamentally reactive. When planned events (e.g., political rallies, festivals) or unplanned events (e.g., vehicle breakdowns, accidents) occur, authorities typically deploy resources based on intuition rather than data. By the time traffic marshals arrive, the surrounding intersections are already in severe gridlock.
 
-## 1. Feature Engineering (Pristine Features)
+**Red Light - Green Light** is a real-time, predictive AI command center built to solve this exact visibility gap. 
 
-We deliberately avoided features that could memorize the single training day. Instead, we relied on:
+By fusing historical traffic baselines with real-time event triggers, our system allows command center operators to predict and visualize the exact spatial impact of an event *before* the gridlock occurs. It highlights the "Red Lights" (intersections guaranteed to fail due to spillover) so authorities can proactively reroute cars down the "Green Lights" (viable alternative corridors).
 
-### Cyclical Temporal Encoding
-Time of day is continuous (e.g., 23:59 is 1 minute away from 00:00). We converted `hour` and `minute` into continuous sine and cosine waves:
-- `time_sin = np.sin(2 * np.pi * time_in_minutes / 1440)`
-- `time_cos = np.cos(2 * np.pi * time_in_minutes / 1440)`
+---
 
-### Spatial Temperature Imputation
-Temperature is a continuous spatial variable, but missing values were prevalent. Rather than a global mean, we grouped geohashes by their 5-character prefix (neighborhood level) and day, then imputed missing temperatures using the local neighborhood median. This preserved micro-climate signals.
+## 🧠 The AI Engine (Data Fusion Strategy)
 
-### Geohash Decoding
-Instead of treating high-cardinality `geohash` strings as categorical (which leads to catastrophic overfitting/leakage or slow processing), we decoded them into continuous `latitude` and `longitude` coordinates using the `pygeohash` library. This allowed tree-based models to split on continuous spatial boundaries natively.
+To achieve micro-level spatial accuracy, we fused the two datasets provided for this hackathon:
+1. **The Baseline (Historical):** We trained an ultra-fast **XGBoost** model on the 7M+ row historical dataset. It uses cyclic sine/cosine time encoding to understand the exact baseline traffic demand for any geohash coordinate at any minute of the week.
+2. **The Catalyst (Astram Events):** We engineered a deterministic "Event Multiplier Engine" based on the Astram event data. 
+3. **The Physics:** When an event is logged, the engine applies an exponential spatial decay function. For example, a "large scale, unplanned road closure" triggers a 6x traffic multiplier at the epicenter that mathematically decays over a 3-kilometer radius.
 
-### Safe Target Encoding
-We used broad, low-cardinality target encodings (mean demand per hour, mean demand per road type, mean demand per exact lat/lon) which are much safer and less prone to memorizing individual anomalies than high-cardinality combinations.
+---
 
-## 2. 5-Fold Cross Validation Stacking
+## 🛠️ System Architecture & Tech Stack
 
-To maximize generalization and squeeze out the highest possible test score, we trained an ensemble of XGBoost and LightGBM models inside a robust 5-Fold Cross Validation loop.
+This prototype is a highly optimized, full-stack application designed to run on standard government-issue hardware without requiring heavy WebGL rendering.
 
-1. **Data Splitting**: The training data is split into 5 random, distinct folds.
-2. **Model Training**: For each fold, we train an XGBoost model (350 trees, optimized depth/colsample) and a LightGBM model (400 trees, optimized leaves/subsample) on 80% of the data.
-3. **Out-of-Fold Prediction**: The models predict on the unseen 20% test set.
-4. **Ensembling**: We repeat this 5 times, effectively training 10 models in total (5 XGBoost, 5 LightGBM). The final test predictions are the average of all 10 models (50/50 blend between XGB and LGBM).
+### The Backend (AI API)
+*   **Data Processing:** `Pandas` and `NumPy` for mathematical spatial/temporal feature encoding.
+*   **Machine Learning:** `XGBoost` and `scikit-learn` (for robust encoders/scalers), serialized via `Joblib`.
+*   **API Layer:** `FastAPI` (Python) handles the complex spatial-grid math. It generates a 300+ point coordinate matrix and calculates the demand multiplier in under 200 milliseconds.
 
-This approach perfectly cancels out variance and overfitting, ensuring maximum stability and the highest possible score on the leaderboard.
+### The Frontend (Command Center)
+*   **Interactive Mapping:** Built on `React 18`, `Vite`, and `TypeScript`. Utilizes `Leaflet` + `react-leaflet` with CARTO Voyager raster tiles for lightweight, hardware-independent rendering.
+*   **Data Visualization:** Custom `HTML5 Canvas` engine utilizing `mix-blend-mode: screen` for glowing neon heatmap blobs and animated dashed corridors.
+*   **State & Validation:** API integration via native `fetch` with `Zod` for strict runtime type validation.
+*   **UI/UX:** A bespoke glassmorphism design system powered by `Tailwind CSS v4`.
 
-## Files Included
-- `final_submission_code.py`: The single end-to-end script that loads the preprocessed data, performs the feature engineering, runs the 5-Fold CV training loop, and generates `final_boss_submission.csv`.
+---
+
+## 🚀 How to Run Locally
+
+### 1. Start the FastAPI Backend
+Ensure you have Python installed. The backend requires the pre-trained `.joblib` models to function.
+```bash
+# Clone the repository and navigate to the root directory
+cd dataset
+
+# Install Python dependencies
+pip install fastapi uvicorn pandas numpy xgboost scikit-learn joblib
+
+# Start the API server
+python -m uvicorn main:app --reload
+```
+*The backend will be live at `http://127.0.0.1:8000`*
+
+### 2. Start the React Frontend
+Open a **second** terminal window and navigate to the frontend directory. Ensure you have Node.js and `pnpm` installed.
+```bash
+# Navigate to the frontend directory
+cd astramflow-frontend/artifacts/astramflow
+
+# Install Node dependencies (Use standard npm as package.json has been localized)
+npm install
+
+# Start the Vite development server
+npm run dev
+```
+*The command center dashboard will be live at `http://localhost:5173`*
+
+---
+
+## 🎥 Usage Guide
+
+1. Open the frontend dashboard in your browser.
+2. Click anywhere on the map of Bengaluru to simulate an event epicenter.
+3. Use the left-hand command panel to configure the event details (e.g., Unplanned, Medium Scale, Road Closure = True).
+4. Click **"Simulate Traffic Impact"**.
+5. Watch as the FastAPI backend instantly calculates the 3km impact radius and the HTML5 Canvas engine renders the hyper-local congestion heatmap.
